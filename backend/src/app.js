@@ -7,7 +7,6 @@ app.use(express.json());
 
 app.use('/services', require('./routes/services.routes'));
 app.use('/slots', require('./routes/slots.routes'));
-
 app.use(require('./middleware/errorHandler'));
 
 module.exports = app;
