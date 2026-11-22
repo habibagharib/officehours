@@ -5,7 +5,8 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-// Routes are added in Phase 4b, after the tests are written
+app.use('/services', require('./routes/services.routes'));
+app.use('/slots', require('./routes/slots.routes'));
 
 app.use(require('./middleware/errorHandler'));
 
