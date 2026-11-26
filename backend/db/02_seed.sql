@@ -1,9 +1,9 @@
 -- password_hash is a placeholder; SA replaces it with real bcrypt hashes
 INSERT INTO users (name, email, password_hash, role) VALUES
-  ('Sara Student', 'student@guc.de', 'PLACEHOLDER', 'STUDENT'),
-  ('Dr. Weber',    'weber@guc.de',   'PLACEHOLDER', 'STAFF'),
-  ('Tim TA',       'tim@guc.de',     'PLACEHOLDER', 'STAFF'),
-  ('Admin',        'admin@guc.de',   'PLACEHOLDER', 'ADMIN');
+  ('Sara Student', 'student@guc.de', '$2b$12$Mi8hVTvcB199SNaAfhYHgufUMm6.mJZncyyD5Gm6jrGJUGAB981Pm', 'STUDENT'),
+  ('Dr. Weber',    'weber@guc.de',   '$2b$12$Bu7Ud4f1x9eSHJ4aKncknO1pk3yJ6wITdqo./acPkAuLnMne2gEPu', 'STAFF'),
+  ('Tim TA',       'tim@guc.de',     '$2b$12$m28mU4Pap/ZbcBbcvZv/VOibtT6dDqGhiPinat7fl.FY0VZMHdgfK', 'STAFF'),
+  ('Admin',        'admin@guc.de',   '$2b$12$h5Y3zLBBY20b3/J7WOqjQevLd3BC2g.Hrrddp1.Z5CstgPaSTStWi', 'ADMIN');
 
 INSERT INTO services (name, duration_minutes, active) VALUES
   ('Academic Advising', 30, true),

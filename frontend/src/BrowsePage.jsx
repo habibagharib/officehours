@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { fetchServices, fetchSlots } from './api';
 
-export default function BrowsePage({ onSelectSlot }) {
+export default function BrowsePage({ onSelectSlot, token }) {
   const [services, setServices] = useState([]);
   const [serviceId, setServiceId] = useState('');
   const [date, setDate] = useState('');
@@ -9,19 +9,43 @@ export default function BrowsePage({ onSelectSlot }) {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    fetchServices().then(setServices).catch((e) => setError(e.message));
+    fetchServices()
+      .then(setServices)
+      .catch((e) => setError(e.message));
   }, []);
 
   useEffect(() => {
-    if (!serviceId) {
-      setSlots([]);
-      return;
-    }
+    if (!serviceId) return;
+
+    let active = true;
+
+    fetchSlots({ serviceId, date, token })
+      .then((data) => {
+        if (active) {
+          setSlots(data);
+          setError('');
+        }
+      })
+      .catch((e) => {
+        if (active) setError(e.message);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [serviceId, date, token]);
+
+  const changeService = (e) => {
+    setServiceId(e.target.value);
+    setSlots([]);
     setError('');
-    fetchSlots({ serviceId, date })
-      .then(setSlots)
-      .catch((e) => setError(e.message));
-  }, [serviceId, date]);
+  };
+
+  const changeDate = (e) => {
+    setDate(e.target.value);
+    setSlots([]);
+    setError('');
+  };
 
   return (
     <main className="page">
@@ -31,7 +55,7 @@ export default function BrowsePage({ onSelectSlot }) {
       <div className="filters">
         <label>
           Service
-          <select value={serviceId} onChange={(e) => setServiceId(e.target.value)}>
+          <select value={serviceId} onChange={changeService}>
             <option value="">Select a service</option>
             {services.map((s) => (
               <option key={s.id} value={s.id}>
@@ -43,11 +67,13 @@ export default function BrowsePage({ onSelectSlot }) {
 
         <label>
           Date
-          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+          <input type="date" value={date} onChange={changeDate} />
         </label>
       </div>
 
-      {serviceId && slots.length === 0 && !error && <p>No slots available.</p>}
+      {serviceId && slots.length === 0 && !error && (
+        <p>No slots available.</p>
+      )}
 
       <ul className="slots">
         {slots.map((s) => (

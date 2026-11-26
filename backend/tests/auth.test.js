@@ -63,3 +63,40 @@ describe('Authentication', () => {
     expect(res.status).toBe(401);
   });
 });
+describe('Role authorization', () => {
+  test('returns 401 when not logged in', async () => {
+    const res = await request(app).get('/auth/admin');
+
+    expect(res.status).toBe(401);
+  });
+
+  test('returns 403 when a student accesses an admin endpoint', async () => {
+    const login = await request(app)
+      .post('/auth/login')
+      .send({
+        email: 'student@guc.de',
+        password: 'Student123!'
+      });
+
+    const res = await request(app)
+      .get('/auth/admin')
+      .set('Authorization', `Bearer ${login.body.token}`);
+
+    expect(res.status).toBe(403);
+  });
+
+  test('returns 200 when an admin accesses an admin endpoint', async () => {
+    const login = await request(app)
+      .post('/auth/login')
+      .send({
+        email: 'admin@guc.de',
+        password: 'Admin123!'
+      });
+
+    const res = await request(app)
+      .get('/auth/admin')
+      .set('Authorization', `Bearer ${login.body.token}`);
+
+    expect(res.status).toBe(200);
+  });
+});
