@@ -1,21 +1,6 @@
-const getJson = async (url, token) => {
-  const headers = {};
+import { request } from './bookingApi';
 
-  if (token) {
-    headers.Authorization = `Bearer ${token}`;
-  }
-
-  const res = await fetch(url, { headers });
-  const body = await res.json();
-
-  if (!res.ok) {
-    throw new Error(body.error || 'Request failed');
-  }
-
-  return body;
-};
-
-export const fetchServices = () => getJson('/services');
+export const fetchServices = () => request('/services');
 
 export const fetchSlots = ({ serviceId, date, token }) => {
   const params = new URLSearchParams();
@@ -23,5 +8,5 @@ export const fetchSlots = ({ serviceId, date, token }) => {
   if (serviceId) params.set('serviceId', serviceId);
   if (date) params.set('date', date);
 
-  return getJson(`/slots?${params}`, token);
+  return request(`/slots?${params}`, token);
 };

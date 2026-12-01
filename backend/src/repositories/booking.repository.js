@@ -33,9 +33,11 @@ const createBooking = async (userId, slotId) => {
 
 const findBookingById = async (bookingId) => {
   const result = await pool.query(
-    `SELECT *
-     FROM bookings
-     WHERE id = $1`,
+    `SELECT b.*,
+            s.assigned_staff_id
+     FROM bookings b
+     JOIN availability_slots s ON s.id = b.slot_id
+     WHERE b.id = $1`,
     [bookingId]
   );
 
@@ -82,13 +84,44 @@ const completeBooking = async (bookingId) => {
   return result.rows[0];
 };
 
+const STUDENT_BOOKING_QUERY = `
+  SELECT b.*,
+         sv.name AS "serviceName",
+         u.name AS "staffName",
+         s.starts_at AS "startsAt",
+         s.ends_at AS "endsAt"
+  FROM bookings b
+  JOIN availability_slots s ON s.id = b.slot_id
+  JOIN services sv ON sv.id = s.service_id
+  JOIN users u ON u.id = s.assigned_staff_id
+`;
+
 const findBookingsByUserId = async (userId) => {
   const result = await pool.query(
-    `SELECT *
-     FROM bookings
-     WHERE user_id = $1
-     ORDER BY created_at DESC, id DESC`,
+    `${STUDENT_BOOKING_QUERY}
+     WHERE b.user_id = $1
+     ORDER BY b.created_at DESC, b.id DESC`,
     [userId]
+  );
+
+  return result.rows;
+};
+
+const findBookingsByStaffId = async (staffId) => {
+  const result = await pool.query(
+    `SELECT b.*,
+            sv.name AS "serviceName",
+            stu.name AS "studentName",
+            stu.email AS "studentEmail",
+            s.starts_at AS "startsAt",
+            s.ends_at AS "endsAt"
+     FROM bookings b
+     JOIN availability_slots s ON s.id = b.slot_id
+     JOIN services sv ON sv.id = s.service_id
+     JOIN users stu ON stu.id = b.user_id
+     WHERE s.assigned_staff_id = $1
+     ORDER BY s.starts_at ASC, b.id DESC`,
+    [staffId]
   );
 
   return result.rows;
@@ -96,9 +129,8 @@ const findBookingsByUserId = async (userId) => {
 
 const findBookingByIdAndUserId = async (bookingId, userId) => {
   const result = await pool.query(
-    `SELECT *
-     FROM bookings
-     WHERE id = $1 AND user_id = $2`,
+    `${STUDENT_BOOKING_QUERY}
+     WHERE b.id = $1 AND b.user_id = $2`,
     [bookingId, userId]
   );
 
@@ -113,5 +145,6 @@ module.exports = {
   cancelBooking,
   completeBooking,
   findBookingsByUserId,
+  findBookingsByStaffId,
   findBookingByIdAndUserId
 };

@@ -83,7 +83,7 @@ export default function useNotifications(token) {
       };
     }
 
-    refresh();
+    const initialTimer = setTimeout(refresh, 0);
     connect();
 
     const pollTimer = setInterval(refresh, 15000);
@@ -91,6 +91,7 @@ export default function useNotifications(token) {
     return () => {
       active = false;
       requestId.current += 1;
+      clearTimeout(initialTimer);
       clearTimeout(retryTimer);
       clearInterval(pollTimer);
 

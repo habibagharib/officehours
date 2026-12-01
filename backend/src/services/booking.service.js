@@ -1,8 +1,9 @@
-
 const bookingRepo = require('../repositories/booking.repository');
+const { emitBookingStatusChanged } = require('../events/bookingEvents');
 
 const {
   ValidationError,
+  ForbiddenError,
   NotFoundError,
   ConflictError
 } = require('../middleware/errorHandler');
@@ -24,6 +25,42 @@ const validateId = (id, fieldName) => {
   }
 };
 
+const notifyBookingChange = (booking) => {
+  emitBookingStatusChanged({
+    userId: booking.user_id,
+    bookingId: booking.id,
+    status: booking.status
+  });
+  return booking;
+};
+
+const transitionStaffBooking = async (bookingId, staffId, targetStatus, persistUpdate) => {
+  validateId(bookingId, 'bookingId');
+
+  const booking = await bookingRepo.findBookingById(bookingId);
+  if (!booking) {
+    throw new NotFoundError('Booking not found');
+  }
+
+  // BR4: Staff may manage only bookings on slots assigned to them.
+  if (
+    staffId != null &&
+    booking.assigned_staff_id != null &&
+    Number(booking.assigned_staff_id) !== Number(staffId)
+  ) {
+    throw new ForbiddenError('You can only manage bookings for your own slots');
+  }
+
+  validateTransition(booking.status, targetStatus);
+
+  const updatedBooking = await persistUpdate(bookingId);
+  if (!updatedBooking) {
+    throw new ConflictError('Booking status has changed');
+  }
+
+  return notifyBookingChange(updatedBooking);
+};
+
 // Create a booking
 const createBooking = async (userId, slotId) => {
   validateId(slotId, 'slotId');
@@ -43,27 +80,19 @@ const createBooking = async (userId, slotId) => {
   }
 
   try {
-    const booking = await bookingRepo.createBooking(
-      userId,
-      slotId
-    );
+    const booking = await bookingRepo.createBooking(userId, slotId);
 
     if (!booking) {
-      throw new ConflictError(
-        'Slot is no longer available'
-      );
+      throw new ConflictError('Slot is no longer available');
     }
 
-    return booking;
-
+    return notifyBookingChange(booking);
   } catch (err) {
     if (
       err.code === '23505' &&
       err.constraint === 'one_active_booking_per_slot'
     ) {
-      throw new ConflictError(
-        'Slot is already booked'
-      );
+      throw new ConflictError('Slot is already booked');
     }
 
     throw err;
@@ -71,115 +100,51 @@ const createBooking = async (userId, slotId) => {
 };
 
 // Confirm a booking
-const confirmBooking = async (bookingId) => {
-  validateId(bookingId, 'bookingId');
-
-  const booking = await bookingRepo.findBookingById(
-    bookingId
-  );
-
-  if (!booking) {
-    throw new NotFoundError('Booking not found');
-  }
-
-  // Centralized transition validation
-  validateTransition(
-    booking.status,
-    'CONFIRMED'
-  );
-
-  const updatedBooking = await bookingRepo.confirmBooking(
-    bookingId
-  );
-
-  if (!updatedBooking) {
-    throw new ConflictError(
-      'Booking status has changed'
-    );
-  }
-
-  return updatedBooking;
-};
+const confirmBooking = (bookingId, staffId = null) =>
+  transitionStaffBooking(bookingId, staffId, 'CONFIRMED', bookingRepo.confirmBooking);
 
 // Cancel a booking
 const cancelBooking = async (bookingId, userId) => {
   validateId(bookingId, 'bookingId');
 
-  const booking = await bookingRepo.findBookingById(
-    bookingId
-  );
+  const booking = await bookingRepo.findBookingById(bookingId);
 
   if (!booking || booking.user_id !== userId) {
     throw new NotFoundError('Booking not found');
   }
 
-  // Centralized transition validation
-  validateTransition(
-    booking.status,
-    'CANCELLED'
-  );
+  validateTransition(booking.status, 'CANCELLED');
 
-  const cancelledBooking = await bookingRepo.cancelBooking(
-    bookingId,
-    userId
-  );
+  const cancelledBooking = await bookingRepo.cancelBooking(bookingId, userId);
 
   if (!cancelledBooking) {
-    throw new ConflictError(
-      'Booking status has changed'
-    );
+    throw new ConflictError('Booking status has changed');
   }
 
-  return cancelledBooking;
+  return notifyBookingChange(cancelledBooking);
 };
 
 // Complete a booking
-const completeBooking = async (bookingId) => {
-  validateId(bookingId, 'bookingId');
-
-  const booking = await bookingRepo.findBookingById(
-    bookingId
-  );
-
-  if (!booking) {
-    throw new NotFoundError('Booking not found');
-  }
-
-  // Centralized transition validation
-  validateTransition(
-    booking.status,
-    'COMPLETED'
-  );
-
-  const completedBooking = await bookingRepo.completeBooking(
-    bookingId
-  );
-
-  if (!completedBooking) {
-    throw new ConflictError(
-      'Booking status has changed'
-    );
-  }
-
-  return completedBooking;
-};
+const completeBooking = (bookingId, staffId = null) =>
+  transitionStaffBooking(bookingId, staffId, 'COMPLETED', bookingRepo.completeBooking);
 
 const getBookings = async (userId) => {
   validateId(userId, 'userId');
 
-  return await bookingRepo.findBookingsByUserId(
-    userId
-  );
+  return bookingRepo.findBookingsByUserId(userId);
+};
+
+const getStaffBookings = async (staffId) => {
+  validateId(staffId, 'staffId');
+
+  return bookingRepo.findBookingsByStaffId(staffId);
 };
 
 const getBookingById = async (bookingId, userId) => {
   validateId(bookingId, 'bookingId');
   validateId(userId, 'userId');
 
-  const booking = await bookingRepo.findBookingByIdAndUserId(
-    bookingId,
-    userId
-  );
+  const booking = await bookingRepo.findBookingByIdAndUserId(bookingId, userId);
 
   if (!booking) {
     throw new NotFoundError('Booking not found');
@@ -194,5 +159,6 @@ module.exports = {
   cancelBooking,
   completeBooking,
   getBookings,
+  getStaffBookings,
   getBookingById
 };

@@ -1,9 +1,11 @@
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
-async function request(path, token, method = 'GET', data) {
-  const headers = {
-    Authorization: `Bearer ${token}`
-  };
+export async function request(path, token, method = 'GET', data) {
+  const headers = {};
+
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
 
   if (data !== undefined) {
     headers['Content-Type'] = 'application/json';
@@ -24,11 +26,23 @@ async function request(path, token, method = 'GET', data) {
   return body;
 }
 
+export const loginUser = (email, password) =>
+  request('/auth/login', null, 'POST', { email, password });
+
 export const createBooking = (slotId, token) =>
   request('/bookings', token, 'POST', { slotId });
 
 export const fetchBookings = (token) =>
   request('/bookings', token);
+
+export const fetchStaffBookings = (token) =>
+  request('/bookings/staff', token);
+
+export const confirmBooking = (id, token) =>
+  request(`/bookings/${id}/confirm`, token, 'PATCH');
+
+export const completeBooking = (id, token) =>
+  request(`/bookings/${id}/complete`, token, 'PATCH');
 
 export const cancelBooking = (id, token) =>
   request(`/bookings/${id}/cancel`, token, 'PATCH');

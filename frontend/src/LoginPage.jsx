@@ -1,5 +1,5 @@
-
 import { useState } from 'react';
+import { loginUser } from './bookingApi';
 
 export default function LoginPage({ onLogin }) {
   const [email, setEmail] = useState('');
@@ -13,27 +13,10 @@ export default function LoginPage({ onLogin }) {
     setLoading(true);
 
     try {
-      const response = await fetch(
-        'http://localhost:3000/auth/login',
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({ email, password })
-        }
-      );
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        setError(data.error || 'Login failed');
-        return;
-      }
-
+      const data = await loginUser(email, password);
       onLogin(data);
-    } catch {
-      setError('Could not connect to the server');
+    } catch (err) {
+      setError(err.message || 'Login failed');
     } finally {
       setLoading(false);
     }
@@ -46,9 +29,15 @@ export default function LoginPage({ onLogin }) {
 
       <form onSubmit={handleLogin}>
         <div>
-          <label>Email</label>
+          <label htmlFor="login-email">Email</label>
           <input
+            id="login-email"
+            name="email"
             type="email"
+            autoComplete="username"
+            autoCorrect="off"
+            autoCapitalize="none"
+            spellCheck={false}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
@@ -56,16 +45,23 @@ export default function LoginPage({ onLogin }) {
         </div>
 
         <div>
-          <label>Password</label>
+          <label htmlFor="login-password">Password</label>
           <input
+            id="login-password"
+            name="password"
             type="password"
+            autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
           />
         </div>
 
-        {error && <p style={{ color: 'red' }}>{error}</p>}
+        {error && (
+          <p role="alert" className="error">
+            {error}
+          </p>
+        )}
 
         <button type="submit" disabled={loading}>
           {loading ? 'Logging in...' : 'Login'}
