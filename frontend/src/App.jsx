@@ -1,18 +1,29 @@
 import { useState } from 'react';
 import BrowsePage from './BrowsePage';
 import LoginPage from './LoginPage';
+import BookingPage from './BookingPage';
+import MyBookingsPage from './MyBookingsPage';
+import NotificationsPage from './NotificationsPage';
+import useNotifications from './useNotifications';
 
-export default function App() {
+function Dashboard({ auth, onLogout }) {
+  const [page, setPage] = useState('browse');
   const [selectedSlot, setSelectedSlot] = useState(null);
-  const [auth, setAuth] = useState(null);
 
-  const logout = () => {
-    setAuth(null);
+  const notificationState = useNotifications(auth.token);
+  const isStudent = auth.user.role === 'STUDENT';
+
+  function selectSlot(slot) {
+    if (!isStudent) return;
+
+    setSelectedSlot(slot);
+    setPage('booking');
+  }
+
+  function bookingCompleted() {
     setSelectedSlot(null);
-  };
-
-  if (!auth) {
-    return <LoginPage onLogin={setAuth} />;
+    setPage('bookings');
+    notificationState.refresh();
   }
 
   return (
@@ -23,22 +34,67 @@ export default function App() {
           <span> ({auth.user.role})</span>
         </div>
 
-        <button onClick={logout}>Logout</button>
+        <button onClick={onLogout}>Logout</button>
       </header>
 
-      <BrowsePage
-        onSelectSlot={setSelectedSlot}
-        token={auth.token}
-      />
+      <nav className="aa-nav">
+        <button onClick={() => setPage('browse')}>
+          Browse
+        </button>
 
-      {selectedSlot && (
-        <p className="page">
-          Selected: {selectedSlot.serviceName} with{' '}
-          {selectedSlot.staffName} at{' '}
-          {new Date(selectedSlot.startsAt).toLocaleString()}.
-          The review and confirm steps are added by the booking pages.
-        </p>
+        {isStudent && (
+          <button onClick={() => setPage('bookings')}>
+            My Bookings
+          </button>
+        )}
+
+        <button onClick={() => setPage('notifications')}>
+          Notifications ({notificationState.unreadCount})
+        </button>
+      </nav>
+
+      {page === 'browse' && (
+        <BrowsePage
+          token={auth.token}
+          onSelectSlot={selectSlot}
+        />
+      )}
+
+      {page === 'booking' && selectedSlot && isStudent && (
+        <BookingPage
+          slot={selectedSlot}
+          token={auth.token}
+          onBack={() => setPage('browse')}
+          onBooked={bookingCompleted}
+        />
+      )}
+
+      {page === 'bookings' && isStudent && (
+        <MyBookingsPage
+          token={auth.token}
+          revision={notificationState.revision}
+        />
+      )}
+
+      {page === 'notifications' && (
+        <NotificationsPage {...notificationState} />
       )}
     </>
+  );
+}
+
+export default function App() {
+  const [auth, setAuth] = useState(null);
+
+  if (!auth) {
+    return <LoginPage onLogin={setAuth} />;
+  }
+
+  return (
+    <Dashboard
+      key={auth.token}
+      auth={auth}
+      onLogout={() => setAuth(null)}
+    />
   );
 }
