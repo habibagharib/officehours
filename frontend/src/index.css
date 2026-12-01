@@ -119,3 +119,24 @@ body { font-family: system-ui, sans-serif; margin: 0; background: #f6f7f9; color
 .aa-offline {
   color: #d97706;
 }
+
+.aa-nav button {
+  padding: 0.5rem 0.9rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: white;
+  cursor: pointer;
+}
+
+.aa-nav button[aria-current="page"] {
+  border-color: #1d4ed8;
+  border-bottom-width: 3px;
+  font-weight: 700;
+  background: #eff6ff;
+}
+
+:where(button, input, select):focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 2px;
+}
+

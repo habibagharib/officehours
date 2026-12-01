@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { fetchServices, fetchSlots } from './api';
 
-export default function BrowsePage({ onSelectSlot, token }) {
+export default function BrowsePage({ onSelectSlot, token, canBook = true }) {
   const [services, setServices] = useState([]);
   const [serviceId, setServiceId] = useState('');
   const [date, setDate] = useState('');
@@ -81,7 +81,9 @@ export default function BrowsePage({ onSelectSlot, token }) {
             <span>
               {new Date(s.startsAt).toLocaleString()} with {s.staffName}
             </span>
-            <button onClick={() => onSelectSlot(s)}>Select</button>
+            {canBook && (
+              <button type="button" onClick={() => onSelectSlot(s)}>Select</button>
+            )}
           </li>
         ))}
       </ul>

@@ -1,29 +1,14 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import { fetchBookings, cancelBooking } from './bookingApi';
+import useBookingList from './useBookingList';
 
 export default function MyBookingsPage({ token, revision }) {
-  const [bookings, setBookings] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const { bookings, loading, error, setError, reload } = useBookingList(
+    fetchBookings,
+    token,
+    revision
+  );
   const [busy, setBusy] = useState(false);
-
-  const loadBookings = useCallback(async () => {
-    setLoading(true);
-    setError('');
-
-    try {
-      const data = await fetchBookings(token);
-      setBookings(Array.isArray(data) ? data : data.bookings || []);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  }, [token]);
-
-  useEffect(() => {
-    loadBookings();
-  }, [loadBookings, revision]);
 
   async function handleCancel(id) {
     if (!window.confirm('Cancel this booking?')) return;
@@ -33,7 +18,7 @@ export default function MyBookingsPage({ token, revision }) {
 
     try {
       await cancelBooking(id, token);
-      await loadBookings();
+      await reload();
     } catch (err) {
       setError(err.message);
     } finally {
@@ -45,7 +30,7 @@ export default function MyBookingsPage({ token, revision }) {
     <main className="page">
       <h1>My bookings</h1>
 
-      <button onClick={loadBookings} disabled={loading || busy}>
+      <button type="button" onClick={reload} disabled={loading || busy}>
         Refresh
       </button>
 
@@ -78,6 +63,7 @@ export default function MyBookingsPage({ token, revision }) {
             {['PENDING', 'CONFIRMED'].includes(booking.status) && (
               <div className="aa-actions">
                 <button
+                  type="button"
                   disabled={busy}
                   onClick={() => handleCancel(booking.id)}
                 >
