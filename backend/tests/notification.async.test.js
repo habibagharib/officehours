@@ -18,8 +18,16 @@ const notification = {
   isRead: false
 };
 
+const originalFlag = process.env.LIVE_NOTIFICATIONS_ENABLED;
+
 beforeEach(() => {
   jest.resetAllMocks();
+  process.env.LIVE_NOTIFICATIONS_ENABLED = 'true';
+});
+
+afterEach(() => {
+  if (originalFlag === undefined) delete process.env.LIVE_NOTIFICATIONS_ENABLED;
+  else process.env.LIVE_NOTIFICATIONS_ENABLED = originalFlag;
 });
 
 describe('Asynchronous notifications', () => {
@@ -37,6 +45,30 @@ describe('Asynchronous notifications', () => {
       type: 'notification',
       notification
     });
+  });
+
+  test.each(['false', undefined, 'invalid'])(
+    'flag %p suppresses push but still persists notification (US-AA2)',
+    async (flag) => {
+      if (flag === undefined) delete process.env.LIVE_NOTIFICATIONS_ENABLED;
+      else process.env.LIVE_NOTIFICATIONS_ENABLED = flag;
+      repository.createIdempotent.mockResolvedValue(notification);
+      expect(await service.notifyBookingStatusChanged(event)).toEqual(notification);
+      expect(repository.createIdempotent).toHaveBeenCalledTimes(1);
+      expect(sendToUser).not.toHaveBeenCalled();
+    }
+  );
+
+  test('a failed live send leaves the persisted notification available (US-AA3)', async () => {
+    repository.createIdempotent.mockResolvedValue(notification);
+    sendToUser.mockImplementation(() => { throw new Error('Socket closed'); });
+    const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      expect(await service.notifyBookingStatusChanged(event)).toEqual(notification);
+      expect(log).toHaveBeenCalled();
+    } finally {
+      log.mockRestore();
+    }
   });
 
   test('does not deliver duplicate notifications', async () => {
