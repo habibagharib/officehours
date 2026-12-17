@@ -27,6 +27,10 @@ const addClient = (userId, socket) => {
   }
   clientsByUser.get(userId).add(socket);
 
+  socket.on('error', (err) => {
+    console.error('Notification WebSocket error:', err.message);
+  });
+
   socket.on('close', () => {
     const sockets = clientsByUser.get(userId);
     if (!sockets) return;
@@ -96,8 +100,16 @@ const sendToUser = (userId, payload) => {
 
   for (const socket of sockets) {
     if (socket.readyState === WebSocket.OPEN) {
-      socket.send(serialized);
-      delivered += 1;
+      try {
+        socket.send(serialized, (err) => {
+          if (err) console.error('Notification WebSocket send failed:', err.message);
+        });
+        // Counts accepted send attempts, not browser acknowledgements.
+        delivered += 1;
+      } catch (err) {
+        // A broken connection must not stop delivery to other windows.
+        console.error('Notification WebSocket send failed:', err.message);
+      }
     }
   }
 

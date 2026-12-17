@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { createNotificationTracker } from './notificationTracker';
 
 import {
   fetchNotifications,
@@ -14,6 +15,7 @@ export default function useNotifications(token) {
   const [loading, setLoading] = useState(true);
   const [revision, setRevision] = useState(0);
   const requestId = useRef(0);
+  const [tracker] = useState(createNotificationTracker);
 
   const refresh = useCallback(async () => {
     if (!token) return;
@@ -24,6 +26,7 @@ export default function useNotifications(token) {
       const data = await fetchNotifications(token);
 
       if (id === requestId.current) {
+        if (tracker.updateSnapshot(data)) setRevision(value => value + 1);
         setNotifications(data);
         setError('');
       }
@@ -36,7 +39,7 @@ export default function useNotifications(token) {
         setLoading(false);
       }
     }
-  }, [token]);
+  }, [token, tracker]);
 
   useEffect(() => {
     if (!token) return;
@@ -62,9 +65,8 @@ export default function useNotifications(token) {
         try {
           const data = JSON.parse(event.data);
 
-          if (data.type === 'notification') {
+          if (tracker.acceptPush(data)) {
             refresh();
-            setRevision(value => value + 1);
           }
         } catch {
           setError('Invalid notification received');
@@ -99,7 +101,7 @@ export default function useNotifications(token) {
         socket.close();
       }
     };
-  }, [token, refresh]);
+  }, [token, refresh, tracker]);
 
   async function markRead(id) {
     try {

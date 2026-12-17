@@ -61,7 +61,10 @@ psql -U oh -d officehours -f backend/db/03_notifications.sql
 ```env
 DATABASE_URL=postgres://oh:oh@localhost:5432/officehours
 JWT_SECRET=replace-with-a-long-random-secret
+LIVE_NOTIFICATIONS_ENABLED=true
 ```
+
+The optional `LIVE_NOTIFICATIONS_ENABLED` flag controls WebSocket **push only**. Set it to `true` for the live demo, or `false` to disable push. Missing, invalid or unreadable settings default to OFF. Booking authorization, notification persistence, REST inbox access and mark-as-read still work in either mode. Restart the backend after editing `.env`; the frontend polls the inbox every 15 seconds and also refreshes on reconnect.
 
 2. Frontend configuration is optional: by default [bookingApi.js](./frontend/src/bookingApi.js) targets `http://localhost:3000` (and [vite.config.js](./frontend/vite.config.js) also proxies `/auth`, `/services`, `/slots`, `/bookings`, `/notifications`, and `/ws` to `http://localhost:3000`). Set `VITE_API_URL` in `frontend/.env` only if running the backend on a different host/port.
 
@@ -104,15 +107,17 @@ cd backend
 npm test
 ```
 
-Runs Jest sequentially (`jest --runInBand`) across 11 suites (217 tests):
+Runs Jest sequentially (`jest --runInBand`):
 - **Unit tests:** `bookingTransitions.test.js`, `booking.service.test.js`, `notifications.test.js`, `notification.async.test.js`, `integration.seams.test.js`
 - **Real PostgreSQL integration tests:** `slots.test.js`, `auth.test.js`, `ownership.test.js`, `bookings.test.js`, `notification.integration.test.js`
+- **AA milestone 3:** `featureFlags.test.js`, `notification.retry.test.js`, `notification.reliability.integration.test.js` (real database and WebSocket).
 - **Full end-to-end happy-path test (HTTP + PostgreSQL + WebSocket):** `e2e.happy-path.test.js`
 
 ### Frontend Lint & Production Build
 
 ```bash
 cd frontend
+node --test tests/notificationTracker.test.js
 npm run lint
 npm run build
 ```
@@ -153,5 +158,6 @@ npm run build
 - [MILESTONE1_ALIGNMENT.md](./MILESTONE1_ALIGNMENT.md) — Traceability matrix checking Milestone 2 against the Milestone 1 architecture, requirements, business rules, and APIs
 - [DEMO_SCRIPT.md](./DEMO_SCRIPT.md) — Step-by-step live evaluation demo script for laptop presentation
 - [SECURITY_NOTES.md](./SECURITY_NOTES.md) — SA's detailed security & auth notes
+- [AA_MILESTONE3.md](./AA_MILESTONE3.md) — AA feature flag, failure/duplicate handling, tests and live demo steps
 - [AA_CONTRIBUTION.md](./AA_CONTRIBUTION.md) — AA's detailed notifications & frontend notes
 - [BOOKING_SECURITY_INTEGRATION.md](./BOOKING_SECURITY_INTEGRATION.md) — Security middleware integration contract
