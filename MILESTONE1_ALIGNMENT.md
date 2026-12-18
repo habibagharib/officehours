@@ -40,7 +40,9 @@ This document verifies the Milestone 2 implementation against the Milestone 1 sp
 | **NFR2** | Atomic consistency so a slot is never shown free while actively booked | Enforced relationally in PostgreSQL via partial unique index + single-statement `INSERT`/`UPDATE` + `NOT EXISTS` slot query (avoids redundant mutable flag drift) | **Complete** (refined relational design) |
 | **NFR3** | Modular backend responsibilities | Separate module files per domain + decoupled `EventEmitter` bus | **Complete** |
 | **NFR4** | JWT auth, role access, resource ownership, hashed passwords | `bcrypt` (cost 12), HS256 JWT, `requireAuth`, `requireRole`, `requireBookingOwner`, `auth.test.js`, `ownership.test.js` | **Complete** |
-| **NFR5** | Search performance (`< 2s` for 95% of requests at 100 concurrent users) | — | **Milestone 3 deliverable** (load testing with k6/tool is in M3) |
+| **NFR5** | Search performance (`< 2s` for 95% of requests at 100 concurrent users) | `backend/scripts/load-test.js` measures `/services` and `/slots` p95 latency with 100 concurrent workers and a 2-second threshold | **Measurement implemented; result pending a run with PostgreSQL available.** See [MILESTONE3_EVIDENCE.md](./MILESTONE3_EVIDENCE.md). |
+
+The current Milestone 3 branch also tightens `/slots` query validation for positive safe integer IDs and real calendar dates. Validation is implemented in `backend/src/services/slot.service.js`; database-backed endpoint behavior remains covered by `backend/tests/slots.test.js`.
 
 ---
 
