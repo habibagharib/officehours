@@ -1,0 +1,38 @@
+AA Milestone 3 — actual verification, 18 December 2026
+Base GitHub main: 3515c846455e150cb03b5dbbc8113020ea862ae9
+Environment: Linux, Node v24.24.0, PostgreSQL 19.0 (embedded native binary),
+headless Chromium via Playwright. A fresh local database was seeded with all
+three existing SQL scripts. No dependencies were added to the project.
+
+TEST-FIRST RUN (before implementation)
+Backend specific feature flag, async service and retry tests:
+Test Suites: 3 failed, 3 total
+Tests:       6 failed, 8 passed, 14 total
+Expected failures: missing feature flag module; OFF still pushed;
+socket send exception escaped; retry did not happen.
+Frontend tracker test: module not found (implementation did not yet exist).
+
+GREEN — focused backend tests
+Test Suites: 4 passed, 4 total
+Tests:       26 passed, 26 total
+
+FINAL BACKEND REGRESSION
+Test Suites: 14 passed, 14 total
+Tests:       236 passed, 236 total
+Snapshots:   0 total
+Time:        3.768 s
+Ran all test suites.
+Includes real PostgreSQL, authenticated WS, HTTP booking workflow,
+duplicate storage, ON/OFF, reconnect and broken-socket isolation.
+
+FRONTEND TEST
+3 passed, 0 failed (node --test tests/notificationTracker.test.js)
+ESLint: passed.
+Vite production build: passed.
+
+BROWSER RUN (fresh database; two independent browser contexts)
+PASS flag ON: authenticated student received CONFIRMED frame; notification visible without manual refresh (66 ms from staff click).
+PASS flag OFF: second confirmed notification recovered by REST polling, no CONFIRMED frame (14022 ms from staff click).
+These are single local observations, NOT a general latency guarantee or load test.
+Screenshots are actual browser captures. OFF retains the WebSocket connection
+but sends no notification frames; polling updates the inbox.

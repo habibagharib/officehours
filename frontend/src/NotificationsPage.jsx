@@ -13,8 +13,10 @@ export default function NotificationsPage({
       <h1>Notifications</h1>
 
       <p className={connected ? 'aa-online' : 'aa-offline'}>
-        {connected ? 'Live updates connected' : 'Reconnecting...'}
+        {connected ? 'WebSocket connected' : 'Reconnecting...'}
       </p>
+
+      <p>Notifications are also refreshed every 15 seconds.</p>
 
       <p>{unreadCount} unread notifications</p>
 

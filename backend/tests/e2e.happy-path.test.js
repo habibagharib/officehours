@@ -16,6 +16,7 @@ const {
 } = require('../src/events/bookingEvents');
 
 const TEST_DAY = '2032-06-15';
+const originalFlag = process.env.LIVE_NOTIFICATIONS_ENABLED;
 
 const waitForNotification = (socket, expectedBookingId, expectedStatus) =>
   new Promise((resolve, reject) => {
@@ -54,6 +55,7 @@ describe('E2E Happy Path & Integration Seams', () => {
   let cancelSlotId;
 
   beforeAll(async () => {
+    process.env.LIVE_NOTIFICATIONS_ENABLED = 'true';
     const [studentLogin, weberLogin, timLogin] = await Promise.all([
       request(app)
         .post('/auth/login')
@@ -100,6 +102,8 @@ describe('E2E Happy Path & Integration Seams', () => {
   });
 
   afterAll(async () => {
+    if (originalFlag === undefined) delete process.env.LIVE_NOTIFICATIONS_ENABLED;
+    else process.env.LIVE_NOTIFICATIONS_ENABLED = originalFlag;
     if (socket) socket.terminate();
     removeBookingNotificationListener();
     await closeWebSocketServer();
