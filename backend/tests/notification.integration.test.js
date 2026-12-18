@@ -21,8 +21,10 @@ let server;
 let socket;
 let bookingId;
 let token;
+const originalFlag = process.env.LIVE_NOTIFICATIONS_ENABLED;
 
 beforeAll(async () => {
+  process.env.LIVE_NOTIFICATIONS_ENABLED = 'true';
   const result = await pool.query(
     `INSERT INTO bookings (user_id, slot_id, status, price)
      VALUES (1, 2, 'CANCELLED', 0)
@@ -46,6 +48,8 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  if (originalFlag === undefined) delete process.env.LIVE_NOTIFICATIONS_ENABLED;
+  else process.env.LIVE_NOTIFICATIONS_ENABLED = originalFlag;
   if (socket) socket.terminate();
 
   removeBookingNotificationListener();

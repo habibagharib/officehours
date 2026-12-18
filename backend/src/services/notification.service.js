@@ -1,5 +1,6 @@
 const repository = require('../repositories/notification.repository');
 const { sendToUser } = require('../realtime/wsServer');
+const { isLiveNotificationsEnabled } = require('../config/featureFlags');
 const {
   ValidationError,
   ForbiddenError,
@@ -35,10 +36,14 @@ async function notifyBookingStatusChanged({ userId, bookingId, status }) {
     return null;
   }
 
-  sendToUser(userId, {
-    type: 'notification',
-    notification
-  });
+  if (isLiveNotificationsEnabled()) {
+    try {
+      sendToUser(userId, { type: 'notification', notification });
+    } catch (err) {
+      // The inbox is already committed. A failed push must not undo persistence.
+      console.error('Failed to push persisted notification:', err.message);
+    }
+  }
 
   return notification;
 }
