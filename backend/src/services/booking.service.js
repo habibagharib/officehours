@@ -64,6 +64,7 @@ const transitionStaffBooking = async (bookingId, staffId, targetStatus, persistU
 // Create a booking
 const createBooking = async (userId, slotId) => {
   validateId(slotId, 'slotId');
+  validateId(userId, 'userId');
 
   const slot = await bookingRepo.findSlotById(slotId);
 
@@ -106,7 +107,8 @@ const confirmBooking = (bookingId, staffId = null) =>
 // Cancel a booking
 const cancelBooking = async (bookingId, userId) => {
   validateId(bookingId, 'bookingId');
-
+  validateId(userId, 'userId');
+  
   const booking = await bookingRepo.findBookingById(bookingId);
 
   if (!booking || booking.user_id !== userId) {
