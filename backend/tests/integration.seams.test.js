@@ -158,3 +158,68 @@ describe('Booking & Notification Event Integration Seams', () => {
     expect(bookingRepo.findBookingsByStaffId).toHaveBeenCalledWith(2);
   });
 });
+
+
+describe('Booking Event Publishing - Rejected Operations', () => {
+
+  test.each([
+    ['confirmBooking', 'PENDING', 2],
+    ['cancelBooking', 'CONFIRMED', 1],
+    ['completeBooking', 'CONFIRMED', 2]
+  ])('does not publish an event if %s loses a concurrent update',
+    async (operation, status, actorId) => {
+
+      bookingRepo.findBookingById.mockResolvedValue({
+        id: 11,
+        user_id: 1,
+        slot_id: 4,
+        assigned_staff_id: 2,
+        status
+      });
+
+      bookingRepo[operation].mockResolvedValue(undefined);
+
+      await expect(
+        bookingService[operation](11, actorId)
+      ).rejects.toThrow(ConflictError);
+
+      expect(bookingRepo[operation]).toHaveBeenCalledTimes(1);
+      expect(emitBookingStatusChanged).not.toHaveBeenCalled();
+    }
+  );
+
+  test('does not publish an event when creating a duplicate booking', async () => {
+    bookingRepo.findSlotById.mockResolvedValue({
+      id: 4,
+      active: true,
+      is_future: true
+    });
+
+    bookingRepo.createBooking.mockRejectedValue({
+      code: '23505',
+      constraint: 'one_active_booking_per_slot'
+    });
+
+    await expect(
+      bookingService.createBooking(1, 4)
+    ).rejects.toThrow(ConflictError);
+
+    expect(emitBookingStatusChanged).not.toHaveBeenCalled();
+  });
+
+  test('does not publish a confirmation event for a cancelled booking', async () => {
+    bookingRepo.findBookingById.mockResolvedValue({
+      id: 11,
+      user_id: 1,
+      assigned_staff_id: 2,
+      status: 'CANCELLED'
+    });
+
+    await expect(
+      bookingService.confirmBooking(11, 2)
+    ).rejects.toThrow(ConflictError);
+
+    expect(bookingRepo.confirmBooking).not.toHaveBeenCalled();
+    expect(emitBookingStatusChanged).not.toHaveBeenCalled();
+  });
+});

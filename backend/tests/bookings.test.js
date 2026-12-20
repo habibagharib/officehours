@@ -690,6 +690,41 @@ describe('PATCH /bookings/:id/complete', () => {
     expect(statuses).toEqual([200, 409]);
   });
 
+
+test('allows only one terminal transition when cancellation and completion race', async () => {
+  const [cancelled, completed] = await Promise.all([
+    request(app)
+      .patch(`/bookings/${bookingId}/cancel`)
+      .set('Authorization', `Bearer ${studentToken}`),
+
+    request(app)
+      .patch(`/bookings/${bookingId}/complete`)
+      .set('Authorization', `Bearer ${staffToken}`)
+  ]);
+
+  expect([
+    cancelled.status,
+    completed.status
+  ].sort((a, b) => a - b)).toEqual([200, 409]);
+
+  const winner = cancelled.status === 200
+    ? cancelled
+    : completed;
+
+  const expectedStatus = cancelled.status === 200
+    ? 'CANCELLED'
+    : 'COMPLETED';
+
+  expect(winner.body.status).toBe(expectedStatus);
+
+  const result = await pool.query(
+    'SELECT status FROM bookings WHERE id = $1',
+    [bookingId]
+  );
+
+  expect(result.rows[0].status).toBe(expectedStatus);
+});
+
   // 9. Completed bookings cannot be cancelled
   test('prevents students from cancelling completed bookings', async () => {
 
@@ -933,4 +968,6 @@ describe('GET /bookings and GET /bookings/:id', () => {
     expect(res.body).toEqual([]);
   });
 });
+
+
 

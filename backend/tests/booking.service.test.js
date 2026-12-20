@@ -765,3 +765,39 @@ describe('Booking Service - Retrieve Bookings', () => {
 });
 
 
+describe('Booking Service - Student ID Validation', () => {
+  beforeEach(() => {
+    jest.resetAllMocks();
+  });
+
+  const invalidUserIds = [
+    -1, 0, 1.5, '1', null,
+    undefined, NaN, 2147483648
+  ];
+
+  test.each(invalidUserIds)(
+    'rejects invalid creator ID: %p',
+    async (invalidUserId) => {
+      await expect(
+        bookingService.createBooking(invalidUserId, 10)
+      ).rejects.toThrow(ValidationError);
+
+      expect(bookingRepo.findSlotById).not.toHaveBeenCalled();
+      expect(bookingRepo.createBooking).not.toHaveBeenCalled();
+    }
+  );
+
+  test.each(invalidUserIds)(
+    'rejects invalid cancellation user ID: %p',
+    async (invalidUserId) => {
+      await expect(
+        bookingService.cancelBooking(1, invalidUserId)
+      ).rejects.toThrow(ValidationError);
+
+      expect(bookingRepo.findBookingById).not.toHaveBeenCalled();
+      expect(bookingRepo.cancelBooking).not.toHaveBeenCalled();
+    }
+  );
+});
+
+
