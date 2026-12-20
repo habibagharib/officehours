@@ -2,11 +2,11 @@
 
 OfficeHours is a full-stack web platform where students browse active academic services (advising, thesis meetings, lab help), book available office-hour slots, manage their bookings, and receive real-time WebSocket notifications when booking statuses change. Staff members review bookings assigned to their slots and confirm or complete them.
 
-This repository delivers the **Milestone 2 Working Beta Version**, built using a three-tier layered architecture (React frontend, Node.js/Express REST + WebSocket API, PostgreSQL database).
+This repository contains the integrated OfficeHours application and Milestone 3 verification package. It uses a three-tier layered architecture (React frontend, Node.js/Express REST + WebSocket API, PostgreSQL database).
 
 ---
 
-## Team Slices (Milestone 2)
+## Team Contributions (Milestone 2 integration)
 
 | Member | Slice | Deliverables |
 |---|---|---|
@@ -107,11 +107,13 @@ cd backend
 npm test
 ```
 
-Runs Jest sequentially (`jest --runInBand`):
-- **Unit tests:** `bookingTransitions.test.js`, `booking.service.test.js`, `notifications.test.js`, `notification.async.test.js`, `integration.seams.test.js`
+Runs Jest sequentially (`jest --runInBand`) across 12 suites (234 tests in the current repository):
+- **Unit tests:** `bookingTransitions.test.js`, `booking.service.test.js`, `slot.service.test.js`, `notifications.test.js`, `notification.async.test.js`, `integration.seams.test.js`
 - **Real PostgreSQL integration tests:** `slots.test.js`, `auth.test.js`, `ownership.test.js`, `bookings.test.js`, `notification.integration.test.js`
 - **AA milestone 3:** `featureFlags.test.js`, `notification.retry.test.js`, `notification.reliability.integration.test.js` (real database and WebSocket).
 - **Full end-to-end happy-path test (HTTP + PostgreSQL + WebSocket):** `e2e.happy-path.test.js`
+
+The real PostgreSQL integration and E2E suites require the seeded database described above. The E2E suite creates and removes test bookings and availability slots, so use the dedicated development database. The suite cannot pass when PostgreSQL is stopped.
 
 ### Frontend Lint & Production Build
 
@@ -121,6 +123,18 @@ node --test tests/notificationTracker.test.js
 npm run lint
 npm run build
 ```
+
+### Search Performance Check (Milestone 3 / NFR5)
+
+Start PostgreSQL with the schema and seed data applied, then start the backend with `npm run dev`. From the repository root, run:
+
+```bash
+node backend/scripts/load-test.js
+```
+
+This sends 500 requests through 100 concurrent workers to `GET /services` and authenticated `GET /slots` and measures client-observed p50, p95, p99, and maximum latency. The default measurable requirement is **p95 below 2 seconds at 100 concurrent workers**. The script exits with an error if requests fail or p95 is 2 seconds or higher. Set `BASE_URL`, `CONCURRENCY`, `REQUESTS`, `P95_TARGET_MS`, `STUDENT_EMAIL`, and `STUDENT_PASSWORD` to customize it. It uses the demo student credentials by default; override them when testing another seeded account. Record machine and database details with the output. This lightweight local run is not a production capacity guarantee.
+
+See [MILESTONE3_EVIDENCE.md](./MILESTONE3_EVIDENCE.md) for the current verification state, TDD/Git evidence, and known environment limits.
 
 ---
 
@@ -154,6 +168,7 @@ npm run build
 
 ## Project Documentation
 
+- [MILESTONE3_EVIDENCE.md](./MILESTONE3_EVIDENCE.md) — MA's integration, test, performance, TDD, Git, and environment evidence
 - [CODE_QUALITY_AND_PARADIGMS.md](./CODE_QUALITY_AND_PARADIGMS.md) — Consolidated team evidence for SOLID, separation of concerns, imperative vs declarative paradigms, and TDD
 - [MILESTONE1_ALIGNMENT.md](./MILESTONE1_ALIGNMENT.md) — Traceability matrix checking Milestone 2 against the Milestone 1 architecture, requirements, business rules, and APIs
 - [DEMO_SCRIPT.md](./DEMO_SCRIPT.md) — Step-by-step live evaluation demo script for laptop presentation

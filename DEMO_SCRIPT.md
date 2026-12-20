@@ -1,6 +1,6 @@
-# Milestone 2 Laptop Demo Script
+# Milestone 3 Laptop Demo and Verification Script
 
-Follow this script during the live Milestone 2 evaluation to demonstrate the working end-to-end happy path, security controls, real-time notifications, and automated test evidence.
+Follow this script during the live Milestone 3 evaluation to demonstrate the integrated end-to-end happy path, security controls, real-time notifications, performance evidence, and automated tests.
 
 ---
 
@@ -25,6 +25,16 @@ Follow this script during the live Milestone 2 evaluation to demonstrate the wor
 5. Open **two browser windows** side-by-side:
    - **Window A (Normal):** `http://localhost:5173` (for Student)
    - **Window B (Incognito/Private):** `http://localhost:5173` (for Staff — avoids sharing session state)
+6. Run the backend suite and frontend lint/build in advance. Keep the output available; the database-backed tests require PostgreSQL and all three SQL scripts applied:
+   ```bash
+   cd backend && npm test
+   cd ../frontend && npm run lint && npm run build
+   ```
+7. Run the Milestone 3 search performance check with the backend running:
+   ```bash
+   node backend/scripts/load-test.js
+   ```
+   Record the machine, Node/PostgreSQL versions, and measured p95. The requirement is p95 below 2 seconds at 100 concurrent workers. Do not report a pass unless the actual output meets it.
 
 ---
 
@@ -85,3 +95,5 @@ Highlight the test suites:
 curl -i http://localhost:3000/slots
 ```
 Returns `401 Unauthorized`.
+
+See [MILESTONE3_EVIDENCE.md](./MILESTONE3_EVIDENCE.md) for commit-based TDD/Git evidence and the current database verification status.
